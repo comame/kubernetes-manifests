@@ -1,22 +1,48 @@
 locals {
-  config = {
-    controller = {
-      config = {
-        "use-forwarded-headers" = true
-      }
+  controllers = {
+    external = {
+      controller_class        = "k8s.io/ingress-external"
+      load_balancer_ip        = "192.168.0.200"
+      external_traffic_policy = "Local"
+    }
+    internal = {
+      controller_class        = "k8s.io/internal-ingress"
+      load_balancer_ip        = "192.168.0.190"
+      external_traffic_policy = "Cluster"
     }
   }
 }
 
-# アップグレード時は Controller のバージョンも上げること
 resource "helm_release" "ingress-nginx" {
-  name       = "ingress-nginx"
+  name       = "ingress-nginx-${each.key}"
   repository = "https://kubernetes.github.io/ingress-nginx"
   chart      = "ingress-nginx"
   version    = "4.12.3"
 
   namespace        = "ingress-nginx"
-  create_namespace = true
+  create_namespace = false
 
-  values = [yamlencode(local.config)]
+  for_each = local.controllers
+
+  values = [yamlencode({
+    controller = {
+      replicaCount = 1
+      config = {
+        "use-forwarded-headers" = "true"
+      }
+      ingressClass = each.key
+      ingressClassResource = {
+        name            = each.key
+        enabled         = true
+        default         = false
+        controllerValue = each.value.controller_class
+      }
+      service = {
+        type                  = "LoadBalancer"
+        loadBalancerIP        = each.value.load_balancer_ip
+        externalTrraficPolicy = each.value.external_traffic_policy
+        ipFamilies            = ["IPv4"]
+      }
+    }
+  })]
 }
