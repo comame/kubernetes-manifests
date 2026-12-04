@@ -12,7 +12,7 @@ metadata:
   name: id-proxy
   namespace: id-proxy
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: id-proxy
@@ -44,7 +44,7 @@ metadata:
   name: sshproxy
   namespace: id-proxy
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: sshproxy

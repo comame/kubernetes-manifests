@@ -6,7 +6,7 @@ metadata:
   name: itl-web
   namespace: comame-xyz
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: itl-web

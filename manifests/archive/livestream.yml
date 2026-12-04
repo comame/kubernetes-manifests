@@ -12,7 +12,7 @@ metadata:
   name: livestream
   namespace: livestream
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: livestream
@@ -42,7 +42,7 @@ metadata:
   name: livestream-viewer
   namespace: livestream
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: livestream-viewer

@@ -4,7 +4,7 @@ metadata:
   name: note-comame-xyz
   namespace: comame-xyz
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: note-comame-xyz

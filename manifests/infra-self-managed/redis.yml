@@ -23,7 +23,7 @@ spec:
         app: redis
     spec:
       containers:
-        - image: redis:7.2.3
+        - image: redis:8.12.0
           name: redis
           ports:
             - containerPort: 6379

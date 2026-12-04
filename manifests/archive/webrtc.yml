@@ -11,7 +11,7 @@ metadata:
   name: remote-cam
   namespace: webrtc
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: remote-cam
@@ -38,7 +38,7 @@ metadata:
   name: remote-cam-signaling
   namespace: webrtc
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app: remote-cam-signaling
