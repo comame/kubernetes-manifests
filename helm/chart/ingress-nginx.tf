@@ -1,3 +1,5 @@
+# TODO: ingress-nginx はアーカイブされているため、Traefix (Ingress), Envoy Gateway に移行していきたい
+
 locals {
   controllers = {
     external = {
@@ -17,7 +19,7 @@ resource "helm_release" "ingress-nginx" {
   name       = "ingress-nginx-${each.key}"
   repository = "https://kubernetes.github.io/ingress-nginx"
   chart      = "ingress-nginx"
-  version    = "4.12.3"
+  version    = "4.15.1"
 
   namespace        = "ingress-nginx"
   create_namespace = false
@@ -40,7 +42,7 @@ resource "helm_release" "ingress-nginx" {
       service = {
         type                  = "LoadBalancer"
         loadBalancerIP        = each.value.load_balancer_ip
-        externalTrraficPolicy = each.value.external_traffic_policy
+        externalTrafficPolicy = each.value.external_traffic_policy
         ipFamilies            = ["IPv4"]
       }
     }
