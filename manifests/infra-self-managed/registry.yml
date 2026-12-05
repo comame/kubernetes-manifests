@@ -60,33 +60,6 @@ spec:
 
 ---
 
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: registry-dashboard
-  namespace: registry
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: registry-dashboard
-  template:
-    metadata:
-      labels:
-        app: registry-dashboard
-    spec:
-      imagePullSecrets:
-        - name: regcred
-      containers:
-        # https://github.com/comame/registry-dashboard
-        - image: registry.comame.dev/registry-dashboard:latest
-          name: registry-dashboard
-          ports:
-            - containerPort: 5000
-              protocol: TCP
-
----
-
 apiVersion: v1
 kind: Service
 metadata:
@@ -98,7 +71,8 @@ spec:
       targetPort: 80
       protocol: TCP
   selector:
-    app: registry-dashboard
+    app.kubernetes.io/name: static-site
+    app.kubernetes.io/instance: registry-dashboard
 
 ---
 

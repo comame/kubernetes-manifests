@@ -40,22 +40,11 @@ spec:
           cors:
             allowOrigins:
               - https://dash.registry.comame.dev
+              - http://localhost:8080
             allowMethods:
               - GET
-              - PUT
-              - POST
               - DELETE
-              - PATCH
-              - OPTIONS
-            allowHeaders:
-              - DNT
-              - User-Agent
-              - X-Requested-With
-              - If-Modified-Since
-              - Cache-Control
-              - Content-Type
-              - Range
-              - Authorization
+            allowCredentials: true
             exposeHeaders:
               - docker-content-digest
       backendRefs:

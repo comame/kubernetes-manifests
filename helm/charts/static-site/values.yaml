@@ -1,0 +1,9 @@
+namespace: default
+appName: ""
+replicas: 1
+imagePullSecrets:
+  - name: regcred
+nginxImage: nginx:latest
+containerPort: 80
+mountPath: /usr/share/nginx/html
+staticImageReference: ""
