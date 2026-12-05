@@ -14,5 +14,5 @@ provider "helm" {
 }
 
 module "helm_chart" {
-  source = "./chart"
+  source = "./installs"
 }
