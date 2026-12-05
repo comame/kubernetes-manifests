@@ -1,0 +1,32 @@
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: web-external-gateway
+  namespace: comame-xyz
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: web
+  to:
+    - group: ""
+      kind: Service
+      name: comame-xyz
+    - group: ""
+      kind: Service
+      name: dotfiles
+    - group: ""
+      kind: Service
+      name: discordbot-haifuri
+    - group: ""
+      kind: Service
+      name: discord-dicebot
+    - group: ""
+      kind: Service
+      name: crazybuz
+    - group: ""
+      kind: Service
+      name: clock
+    - group: ""
+      kind: Service
+      name: echo

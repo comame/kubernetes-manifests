@@ -1,0 +1,40 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: external
+  namespace: web
+  annotations:
+    cert-manager.io/issuer: letsencrypt
+spec:
+  gatewayClassName: tigera-gateway-class
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https-root
+      hostname: comame.xyz
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: gateway-comame-xyz
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https-wildcard
+      hostname: "*.comame.xyz"
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: gateway-comame-xyz-wildcard
+      allowedRoutes:
+        namespaces:
+          from: Same

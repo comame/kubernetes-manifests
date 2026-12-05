@@ -1,0 +1,133 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: external-http-redirect
+  namespace: web
+spec:
+  parentRefs:
+    - name: external
+      sectionName: http
+  hostnames:
+    - comame.xyz
+    - dotfiles.comame.xyz
+    - discordbot.comame.xyz
+    - echo.comame.xyz
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 443
+            statusCode: 301
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: comame-xyz
+  namespace: web
+spec:
+  parentRefs:
+    - name: external
+      sectionName: https-root
+  hostnames:
+    - comame.xyz
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /crazybuz
+      backendRefs:
+        - name: crazybuz
+          namespace: comame-xyz
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /clock
+      backendRefs:
+        - name: clock
+          namespace: comame-xyz
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: comame-xyz
+          namespace: comame-xyz
+          port: 80
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: dotfiles
+  namespace: web
+spec:
+  parentRefs:
+    - name: external
+      sectionName: https-wildcard
+  hostnames:
+    - dotfiles.comame.xyz
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: dotfiles
+          namespace: comame-xyz
+          port: 80
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: discordbot
+  namespace: web
+spec:
+  parentRefs:
+    - name: external
+      sectionName: https-wildcard
+  hostnames:
+    - discordbot.comame.xyz
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /high-school-fleet
+      backendRefs:
+        - name: discordbot-haifuri
+          namespace: comame-xyz
+          port: 8080
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /dicebot
+      backendRefs:
+        - name: discord-dicebot
+          namespace: comame-xyz
+          port: 8080
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: echo
+  namespace: web
+spec:
+  parentRefs:
+    - name: external
+      sectionName: https-wildcard
+  hostnames:
+    - echo.comame.xyz
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: echo
+          namespace: comame-xyz
+          port: 8080

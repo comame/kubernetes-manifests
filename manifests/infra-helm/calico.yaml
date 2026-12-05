@@ -25,3 +25,29 @@ spec:
   vxlanMode: Never
   natOutgoing: true
   nodeSelector: all()
+
+---
+apiVersion: operator.tigera.io/v1
+kind: GatewayAPI
+metadata:
+  name: default
+spec:
+  gatewayClasses:
+    - name: tigera-gateway-class
+      envoyProxyRef:
+        name: external-ip-family
+        namespace: web
+      gatewayService:
+        metadata:
+          annotations:
+            metallb.io/loadBalancerIPs: "192.168.0.200,2409:10:6b00:3f0:8888::200"
+        spec:
+          patch:
+            type: StrategicMerge
+            value:
+              spec:
+                externalTrafficPolicy: Local
+                ipFamilies:
+                  - IPv4
+                  - IPv6
+                ipFamilyPolicy: RequireDualStack

@@ -2,11 +2,6 @@
 
 locals {
   controllers = {
-    external = {
-      controller_class        = "k8s.io/ingress-external"
-      load_balancer_ip        = "192.168.0.200"
-      external_traffic_policy = "Local"
-    }
     internal = {
       controller_class        = "k8s.io/internal-ingress"
       load_balancer_ip        = "192.168.0.190"
