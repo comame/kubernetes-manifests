@@ -6,7 +6,7 @@ metadata:
   annotations:
     cert-manager.io/issuer: letsencrypt
 spec:
-  gatewayClassName: tigera-gateway-class
+  gatewayClassName: gateway-class-external
   listeners:
     - name: http
       port: 80

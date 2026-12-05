@@ -1,0 +1,40 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: internal
+  namespace: web
+  annotations:
+    cert-manager.io/issuer: letsencrypt
+spec:
+  gatewayClassName: gateway-class-internal
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https-registry
+      hostname: registry.comame.dev
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: registry-comame-dev
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https-dashboard
+      hostname: dash.registry.comame.dev
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: registry-comame-dev
+      allowedRoutes:
+        namespaces:
+          from: Same
