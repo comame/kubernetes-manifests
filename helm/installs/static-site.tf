@@ -5,6 +5,21 @@ locals {
       static_image_reference = "registry.comame.dev/static-registry-dashboard:latest"
       repository             = "https://github.com/comame/registry-dashboard"
     }
+    clock-ese = {
+      namespace              = "comame-xyz"
+      static_image_reference = "registry.comame.dev/static-clock-ese:latest"
+      repository             = "https://github.com/comame/clock-ese"
+    }
+    crazybuz = {
+      namespace              = "comame-xyz"
+      static_image_reference = "registry.comame.dev/static-crazybuz:latest"
+      repository             = "https://github.com/comame/CRAZYBUZ"
+    }
+    comame-xyz = {
+      namespace = "comame-xyz"
+      static_image_reference = "registry.comame.dev/static-comame-xyz:latest"
+      repository             = "https://github.com/comame/comame-xyz"
+    }
   }
 }
 

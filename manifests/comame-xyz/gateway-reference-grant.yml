@@ -14,9 +14,6 @@ spec:
       name: comame-xyz
     - group: ""
       kind: Service
-      name: dotfiles
-    - group: ""
-      kind: Service
       name: discordbot-haifuri
     - group: ""
       kind: Service
@@ -26,7 +23,7 @@ spec:
       name: crazybuz
     - group: ""
       kind: Service
-      name: clock
+      name: clock-ese
     - group: ""
       kind: Service
       name: echo
