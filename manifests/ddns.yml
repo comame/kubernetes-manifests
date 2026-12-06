@@ -10,6 +10,8 @@ kind: Deployment
 metadata:
   name: ddns
   namespace: ddns
+  annotations:
+    cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
 spec:
   replicas: 1
   selector:

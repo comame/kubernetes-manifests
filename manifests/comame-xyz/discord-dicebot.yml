@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: discord-dicebot
   namespace: comame-xyz
+  annotations:
+    cluster-admin.comame.dev/repository: https://github.com/comame/discord-dicebot
 spec:
   replicas: 1
   selector:
@@ -14,7 +16,6 @@ spec:
         app: discord-dicebot
     spec:
       containers:
-      # https://github.com/comame/discord-dicebot
       - image: registry.comame.dev/discord-dicebot-go:latest
         name: discord-dicebot-go
         ports:
@@ -23,7 +24,6 @@ spec:
         envFrom:
         - secretRef:
             name: discord-dicebot
-      # https://github.com/comame/discord-dicebot
       - image: registry.comame.dev/discord-dicebot-ruby:latest
         name: discord-dicebot-ruby
         ports:

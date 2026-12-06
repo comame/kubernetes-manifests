@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: echo
   namespace: comame-xyz
+  annotations:
+    cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
 spec:
   replicas: 1
   selector:

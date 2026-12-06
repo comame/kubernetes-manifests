@@ -55,6 +55,8 @@ kind: CronJob
 metadata:
   name: backup
   namespace: backup
+  annotations:
+    cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
 spec:
   schedule: "0 13 1 * *"
   concurrencyPolicy: Forbid
