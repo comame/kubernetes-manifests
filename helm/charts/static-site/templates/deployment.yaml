@@ -32,7 +32,9 @@ spec:
             - name: static-files
               mountPath: {{ .Values.mountPath }}
               readOnly: true
+          imagePullPoliicy: Always
       volumes:
         - name: static-files
           image:
             reference: {{ required "staticImageReference is required" .Values.staticImageReference }}
+            pullPolicy: Always

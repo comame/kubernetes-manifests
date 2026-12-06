@@ -20,6 +20,7 @@ spec:
       containers:
         # https://github.com/comame/haifuri-bot
         - image: registry.comame.dev/discord-bot-haifuri:latest
+          imagePullPolicy: Always
           name: discord-bot-haifuri
           ports:
           - containerPort: 8080

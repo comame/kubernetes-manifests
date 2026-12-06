@@ -19,6 +19,7 @@ spec:
     spec:
       containers:
       - image: registry.comame.dev/discord-dicebot-go:latest
+        imagePullPolicy: Always
         name: discord-dicebot-go
         ports:
         - containerPort: 8080
@@ -27,6 +28,7 @@ spec:
         - secretRef:
             name: discord-dicebot
       - image: registry.comame.dev/discord-dicebot-ruby:latest
+        imagePullPolicy: Always
         name: discord-dicebot-ruby
         ports:
         - containerPort: 8081

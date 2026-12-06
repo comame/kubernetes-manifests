@@ -26,6 +26,7 @@ spec:
     spec:
       containers:
         - image: registry:2.8.3
+          imagePullPolicy: Always
           name: registry
           ports:
             - containerPort: 5000

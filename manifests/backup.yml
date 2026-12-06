@@ -83,6 +83,7 @@ spec:
           containers:
             - name: backup
               image: registry.comame.dev/backup/backup:latest
+              imagePullPolicy: Always
               env:
                 - name: MYSQL_ROOT_PASSWORD
                   valueFrom:

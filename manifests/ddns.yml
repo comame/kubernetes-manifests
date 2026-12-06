@@ -30,6 +30,7 @@ spec:
         - name: regcred
       containers:
         - image: registry.comame.dev/ddns/ddns:latest
+          imagePullPolicy: Always
           name: ddns
           env:
             - name: CLOUDFLARE_API_TOKEN

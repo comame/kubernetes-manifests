@@ -29,6 +29,7 @@ spec:
         # MySQL 9 で mysql_native_password が削除されたことにより、アップグレードできない
         # TODO: upgrade
         - image: mysql:8.4.13.1
+          imagePullPolicy: Always
           name: mysql
           ports:
             - containerPort: 3306
