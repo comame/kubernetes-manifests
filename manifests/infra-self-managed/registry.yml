@@ -1,6 +1,8 @@
 apiVersion: v1
 kind: Namespace
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: registry
 
 ---
@@ -8,6 +10,8 @@ metadata:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: registry
   namespace: registry
 spec:
@@ -48,6 +52,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: registry
   namespace: registry
 spec:
@@ -63,6 +69,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: registry-dashboard
   namespace: registry
 spec:
@@ -79,6 +87,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: web-internal-gateway
   namespace: registry
 spec:

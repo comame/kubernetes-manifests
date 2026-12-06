@@ -1,6 +1,8 @@
 apiVersion: v1
 kind: Namespace
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: redis
 
 ---
@@ -8,6 +10,8 @@ metadata:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: redis
   namespace: redis
 spec:
@@ -34,6 +38,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: redis
   namespace: redis
 spec:

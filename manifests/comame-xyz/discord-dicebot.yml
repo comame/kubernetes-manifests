@@ -1,6 +1,8 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: discord-dicebot
   namespace: comame-xyz
   annotations:
@@ -37,6 +39,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: discord-dicebot
   namespace: comame-xyz
 spec:

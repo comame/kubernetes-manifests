@@ -1,6 +1,8 @@
 apiVersion: v1
 kind: Namespace
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: ddns
 
 ---
@@ -8,6 +10,8 @@ metadata:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: ddns
   namespace: ddns
   annotations:

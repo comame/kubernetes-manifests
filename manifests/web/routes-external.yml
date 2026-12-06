@@ -1,6 +1,8 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: external-http-redirect
   namespace: web
 spec:
@@ -23,6 +25,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: comame-xyz
   namespace: web
 spec:
@@ -87,6 +91,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: discordbot
   namespace: web
 spec:
@@ -117,6 +123,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: echo
   namespace: web
 spec:

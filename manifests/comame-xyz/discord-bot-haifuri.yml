@@ -1,6 +1,8 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: discord-bot-haifuri
   namespace: comame-xyz
   annotations:
@@ -33,6 +35,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: discordbot-haifuri
   namespace: comame-xyz
 spec:
@@ -48,6 +52,8 @@ spec:
 apiVersion: v1
 kind: Secret
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: discordbot-haifuri
   namespace: comame-xyz
 type: Opaque

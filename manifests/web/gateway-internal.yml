@@ -1,6 +1,8 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: internal
   namespace: web
   annotations:

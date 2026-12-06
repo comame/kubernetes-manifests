@@ -1,6 +1,8 @@
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   namespace: metallb-system
   name: config
 spec:
@@ -13,6 +15,8 @@ spec:
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: l2adv
   namespace: metallb-system
 spec:

@@ -1,6 +1,8 @@
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
   name: web-external-gateway
   namespace: comame-xyz
 spec:
