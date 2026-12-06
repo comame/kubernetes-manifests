@@ -1,0 +1,83 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Name }}
+  namespace: {{ .Namespace }}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      initContainers:
+        - name: create-dockerfile
+          image: alpine:latest
+          imagePullPolicy: Always
+          env:
+            - name: GITHUB_REPO
+              value: {{ .Repo }}
+          command:
+            - sh
+            - -c
+            - |
+              apk update && apk add git
+              cat > /buildkit-config/buildkitd.toml <<'EOF'
+              [registry."docker.io"]
+                mirrors = ["mirror.gcr.io"]
+              EOF
+              git clone https://github.com/$GITHUB_REPO /workspace
+              rm -rf /workspace/.git
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: buildkit-config
+              mountPath: /buildkit-config
+      containers:
+        - name: buildkit
+          image: moby/buildkit:rootless
+          imagePullPolicy: Always
+          env:
+            - name: BUILDKITD_FLAGS
+              value: --oci-worker-no-process-sandbox --config /etc/buildkit/buildkitd.toml
+            - name: CONFIG_DOCKER
+              value: /home/user/.docker
+          command:
+            - buildctl-daemonless.sh
+          args:
+            - build
+            - --frontend
+            - dockerfile.v0
+            - --local
+            - context=/workspace
+            - --local
+            - dockerfile=/workspace
+            - --output
+            - type=image,name={{ .Tags }},push=true
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: Unconfined
+            appArmorProfile:
+              type: Localhost
+              localhostProfile: buildkit-rootless
+          volumeMounts:
+            - name: workspace
+              mountPath: /workspace
+            - name: docker-config
+              mountPath: /home/user/.docker
+              readOnly: true
+            - name: buildkit-config
+              mountPath: /etc/buildkit
+              readOnly: true
+      volumes:
+        - name: workspace
+          emptyDir: {}
+        - name: docker-config
+          secret:
+            secretName: dockerconfigjson
+            items:
+              - key: .dockerconfigjson
+                path: config.json
+        - name: buildkit-config
+          emptyDir: {}
