@@ -15,40 +15,69 @@ const workloadsUl = /** @type {HTMLUListElement} */ (
 
 window.addEventListener("load", onLoad);
 
+/**
+ * @typedef {{
+ *  Kind: string,
+ *  Name: string,
+ *  Namespace: string,
+ *  Repository: string,
+ *  Builds: string,
+ *  BuildIdentifier: string,
+ * }} workload abstractWorkload in buildJob.go
+ *
+ * @type {workload[]}
+ */
+let workloads = [];
+
+/** ロード時にワークロードの一覧を取って表示する */
 async function onLoad() {
   const config = getKubernetesConfig();
   if (!config) {
     return;
   }
 
-  const workloads = await fetch("/api/list-workloads", {
+  /** @type {{Items: workload[]}} */
+  const workloadsRes = await fetch("/api/list-workloads", {
     method: "POST",
     body: JSON.stringify({
       KubeConfig: config,
     }),
   }).then((res) => res.json());
+  workloads = workloadsRes.Items;
 
-  for (const item of workloads.Items) {
-    const li = document.createElement("li");
-
-    const canTriggerBuild = item.Repository && item.Builds;
-    const buildTriggerButton = `<button class="trigger-build" data-namespace="${item.Namespace}" data-name="${item.Name}" data-kind="${item.Kind}">ビルドをトリガー</button>`;
-
-    li.innerHTML = `<div>
-        <div>${item.Namespace}: ${item.Kind}/${item.Name}</div>
-        <div><a href="${item.Repository}">${item.Repository}</a></div>
-        <div><code>${item.Builds}</code></div>
-        ${canTriggerBuild && buildTriggerButton}
-    </div>`;
-
+  for (const item of workloads) {
+    const li = renderWorkload(item);
     workloadsUl.appendChild(li);
-    document.querySelectorAll("button.trigger-build").forEach((button) => {
-      /** @type {HTMLButtonElement} */ (button).addEventListener(
-        "click",
-        onClickTriggerBuild,
-      );
-    });
   }
+}
+
+/**
+ * @param {workload} workload
+ * @return {HTMLLIElement}
+ */
+function renderWorkload(workload) {
+  const li = document.createElement("li");
+
+  const buildTriggerButton = document.createElement("button");
+  buildTriggerButton.className = "trigger-build";
+  buildTriggerButton.dataset["namespace"] = workload.Namespace;
+  buildTriggerButton.dataset["name"] = workload.Name;
+  buildTriggerButton.dataset["kind"] = workload.Kind;
+  buildTriggerButton.innerText = "ビルドをトリガー";
+  buildTriggerButton.addEventListener("click", onClickTriggerBuild);
+
+  const canTriggerBuild = workload.Repository && workload.Builds;
+  li.innerHTML = `
+        <div>${workload.Namespace}: ${workload.Kind}/${workload.Name}</div>
+        <div><a href="${workload.Repository}">${workload.Repository}</a></div>
+        <div><code>${workload.Builds}</code></div>
+  `;
+  if (canTriggerBuild) {
+    li.appendChild(buildTriggerButton);
+  }
+  // TODO: ビルド状態をアタッチする
+
+  return li;
 }
 
 /**

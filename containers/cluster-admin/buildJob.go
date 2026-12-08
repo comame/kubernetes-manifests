@@ -16,9 +16,10 @@ import (
 )
 
 type buildParam struct {
-	Repo       string
-	Tags       []string
-	ContextDir string
+	Repo            string
+	Tags            []string
+	ContextDir      string
+	BuildIdentifier string
 }
 
 var excludeNamespaces = []string{
@@ -35,11 +36,19 @@ var excludeNamespaces = []string{
 var buildJobNamespace = "cluster-admin-build"
 
 type abstractWorkload struct {
-	Kind       string
-	Name       string
-	Namespace  string
-	Repository string
-	Builds     string
+	Kind            string
+	Name            string
+	Namespace       string
+	Repository      string
+	Builds          string
+	BuildIdentifier string
+}
+
+type abstractJob struct {
+	Name string
+	// epoc
+	Created         int64
+	BuildIdentifier string
 }
 
 func createClientset(kubeConfig string) (*kubernetes.Clientset, error) {
@@ -56,6 +65,12 @@ func createClientset(kubeConfig string) (*kubernetes.Clientset, error) {
 	return clientset, nil
 }
 
+// ビルドジョブの一覧を取る
+func listAbstractJobs(ctx context.Context, clientset *kubernetes.Clientset) ([]abstractJob, error) {
+	panic("TODO: implement")
+}
+
+// ワークロードの一覧を取る
 func listWorkloads(ctx context.Context, clientset *kubernetes.Clientset) ([]abstractWorkload, error) {
 	namespaces, err := listNamespaces(ctx, clientset)
 	if err != nil {
@@ -75,11 +90,12 @@ func listWorkloads(ctx context.Context, clientset *kubernetes.Clientset) ([]abst
 		}
 		for _, deploy := range deployments {
 			list = append(list, abstractWorkload{
-				Kind:       "Deployment",
-				Name:       deploy.Name,
-				Namespace:  ns,
-				Repository: deploy.Annotations["cluster-admin.comame.dev/repository"],
-				Builds:     deploy.Annotations["cluster-admin.comame.dev/builds"],
+				Kind:            "Deployment",
+				Name:            deploy.Name,
+				Namespace:       ns,
+				Repository:      deploy.Annotations["cluster-admin.comame.dev/repository"],
+				Builds:          deploy.Annotations["cluster-admin.comame.dev/builds"],
+				BuildIdentifier: deploy.Annotations["cluster-admin.comame.dev/builds"],
 			})
 		}
 
@@ -89,16 +105,72 @@ func listWorkloads(ctx context.Context, clientset *kubernetes.Clientset) ([]abst
 		}
 		for _, statefulset := range statefulsets {
 			list = append(list, abstractWorkload{
-				Kind:       "StatefulSet",
-				Name:       statefulset.Name,
-				Namespace:  ns,
-				Repository: statefulset.Annotations["cluster-admin.comame.dev/repository"],
-				Builds:     statefulset.Annotations["cluster-admin.comame.dev/builds"],
+				Kind:            "StatefulSet",
+				Name:            statefulset.Name,
+				Namespace:       ns,
+				Repository:      statefulset.Annotations["cluster-admin.comame.dev/repository"],
+				Builds:          statefulset.Annotations["cluster-admin.comame.dev/builds"],
+				BuildIdentifier: statefulset.Annotations["cluster-admin.comame.dev/builds"],
 			})
 		}
 	}
 
 	return list, nil
+}
+
+// 指定したワークロードのビルドをリクエストする
+func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsafeWorkload abstractWorkload) error {
+	// TODO: 遅いのでちゃんと取得する
+	workloads, err := listWorkloads(ctx, clientset)
+	if err != nil {
+		return err
+	}
+
+	// 引数として渡された abstractWorkload のビルド用指示は信頼せず、マニフェストから引き直す
+	var target *abstractWorkload
+	for _, w := range workloads {
+		if w.Kind == unsafeWorkload.Kind &&
+			w.Name == unsafeWorkload.Name &&
+			w.Namespace == unsafeWorkload.Namespace {
+			target = &w
+		}
+	}
+	if target == nil {
+		return errors.New("workload not found")
+	}
+
+	var params []buildParam
+	for _, build := range strings.Split(target.Builds, ",") {
+		tag := strings.Split(build, "=")
+		if len(tag) != 2 {
+			return errors.New("melformed builds in manifest")
+		}
+
+		repo := tag[0]
+		context := tag[1]
+
+		if !strings.HasPrefix(repo, "registry.comame.dev/") {
+			return errors.New("melformed builds in manifest")
+		}
+		if !strings.HasPrefix(context, "/") {
+			return errors.New("melformed builds in manifest")
+		}
+
+		params = append(params, buildParam{
+			Repo:            target.Repository,
+			Tags:            []string{repo + ":test"}, // TODO: 時刻ベースとlatestがいいかな
+			ContextDir:      context,
+			BuildIdentifier: target.Builds,
+		})
+	}
+
+	for _, param := range params {
+		if err := createBuildJob(ctx, clientset, param); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func listNamespaces(ctx context.Context, clientset *kubernetes.Clientset) ([]string, error) {
@@ -160,60 +232,6 @@ func listJobs(ctx context.Context, clientset *kubernetes.Clientset) ([]batchv1.J
 	return list.Items, nil
 }
 
-// 指定したワークロードのビルドをリクエストする
-func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsafeWorkload abstractWorkload) error {
-	// TODO: 遅いのでちゃんと取得する
-	workloads, err := listWorkloads(ctx, clientset)
-	if err != nil {
-		return err
-	}
-
-	// 引数として渡された abstractWorkload のビルド用指示は信頼せず、マニフェストから引き直す
-	var target *abstractWorkload
-	for _, w := range workloads {
-		if w.Kind == unsafeWorkload.Kind &&
-			w.Name == unsafeWorkload.Name &&
-			w.Namespace == unsafeWorkload.Namespace {
-			target = &w
-		}
-	}
-	if target == nil {
-		return errors.New("workload not found")
-	}
-
-	var params []buildParam
-	for _, build := range strings.Split(target.Builds, ",") {
-		tag := strings.Split(build, "=")
-		if len(tag) != 2 {
-			return errors.New("melformed builds in manifest")
-		}
-
-		repo := tag[0]
-		context := tag[1]
-
-		if !strings.HasPrefix(repo, "registry.comame.dev/") {
-			return errors.New("melformed builds in manifest")
-		}
-		if !strings.HasPrefix(context, "/") {
-			return errors.New("melformed builds in manifest")
-		}
-
-		params = append(params, buildParam{
-			Repo:       target.Repository,
-			Tags:       []string{repo + ":test"}, // TODO: 直す
-			ContextDir: context,
-		})
-	}
-
-	for _, param := range params {
-		if err := createBuildJob(ctx, clientset, param); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 func createBuildJob(ctx context.Context, clientset *kubernetes.Clientset, p buildParam) error {
 	manifest := createJobManifest(p)
 
@@ -243,7 +261,7 @@ rm -rf /workspace/.git`
 		Name:      name,
 		Namespace: buildJobNamespace,
 		Annotations: map[string]string{
-			"build.cluster-admin.comame.dev/target": p.Repo,
+			"build.cluster-admin.comame.dev/build-identifier": p.BuildIdentifier,
 		},
 		Spec: batchv1.JobSpec{
 			BackoffLimit: new(int32(0)),
