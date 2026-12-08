@@ -7,6 +7,7 @@ metadata:
   namespace: comame-xyz
   annotations:
     cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
+    cluster-admin.comame.dev/builds: registry.comame.dev/echo=/containers/echo/echo
 spec:
   replicas: 1
   selector:

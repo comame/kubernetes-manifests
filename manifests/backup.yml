@@ -69,6 +69,7 @@ metadata:
   namespace: backup
   annotations:
     cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
+    cluster-admin.comame.dev/builds: registry.comame.dev/backup/backup=/containers/backup/backup
 spec:
   schedule: "0 13 1 * *"
   concurrencyPolicy: Forbid

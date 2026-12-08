@@ -1,24 +1,24 @@
 locals {
   static_sites = {
     registry-dashboard = {
-      namespace              = "registry"
-      static_image_reference = "registry.comame.dev/static-registry-dashboard:latest"
-      repository             = "https://github.com/comame/registry-dashboard"
+      namespace  = "registry"
+      image      = "registry.comame.dev/static-registry-dashboard"
+      repository = "https://github.com/comame/registry-dashboard"
     }
     clock-ese = {
-      namespace              = "comame-xyz"
-      static_image_reference = "registry.comame.dev/static-clock-ese:latest"
-      repository             = "https://github.com/comame/clock-ese"
+      namespace  = "comame-xyz"
+      image      = "registry.comame.dev/static-clock-ese"
+      repository = "https://github.com/comame/clock-ese"
     }
     crazybuz = {
-      namespace              = "comame-xyz"
-      static_image_reference = "registry.comame.dev/static-crazybuz:latest"
-      repository             = "https://github.com/comame/CRAZYBUZ"
+      namespace  = "comame-xyz"
+      image      = "registry.comame.dev/static-crazybuz"
+      repository = "https://github.com/comame/CRAZYBUZ"
     }
     comame-xyz = {
-      namespace = "comame-xyz"
-      static_image_reference = "registry.comame.dev/static-comame-xyz:latest"
-      repository             = "https://github.com/comame/comame-xyz"
+      namespace  = "comame-xyz"
+      image      = "registry.comame.dev/static-comame-xyz"
+      repository = "https://github.com/comame/comame-xyz"
     }
   }
 }
@@ -36,8 +36,9 @@ resource "helm_release" "static_site" {
       nginxImage           = "nginx:1.31.10"
       appName              = each.key
       namespace            = each.value.namespace
-      staticImageReference = each.value.static_image_reference
+      staticImageReference = "${each.value.image}:latest"
       repository           = each.value.repository
+      builds               = "${each.value.image}=/"
     })
   ]
 }

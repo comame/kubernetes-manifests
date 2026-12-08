@@ -3,10 +3,9 @@ kind: Deployment
 metadata:
   name: {{ required "appName is required" .Values.appName }}
   namespace: {{ required "namespace is required" .Values.namespace }}
-  {{- with .Values.repository }}
   annotations:
-    cluster-admin.comame.dev/repository: {{ . | quote }}
-  {{- end }}
+    cluster-admin.comame.dev/repository: {{ required "repository is required" .Values.repository }}
+    cluster-admin.comame.dev/builds: {{ required "builds is required" .Values.builds }}
 spec:
   replicas: {{ .Values.replicas }}
   selector:

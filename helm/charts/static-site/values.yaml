@@ -8,3 +8,4 @@ containerPort: 80
 mountPath: /usr/share/nginx/html
 staticImageReference: ""
 repository: ""
+builds: ""

@@ -16,6 +16,7 @@ metadata:
   namespace: ddns
   annotations:
     cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
+    cluster-admin.comame.dev/builds: registry.comame.dev/ddns/ddns=/containers/ddns/ddns
 spec:
   replicas: 1
   selector:
