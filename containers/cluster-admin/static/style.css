@@ -1,0 +1,23 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+     margin: 16px;
+}
+
+ul#workloads {
+    padding-left: 0;
+    width: fit-content;
+}
+
+#workloads li {
+    padding: 8px;
+    list-style: none;
+    margin-bottom: 16px;
+    background: lightgray;
+}
+
+.trigger-build {
+    margin-top: 16px;
+}

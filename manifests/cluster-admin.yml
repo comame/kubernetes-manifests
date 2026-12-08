@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cluster-admin
+  labels:
+    app.kubernetes.io/managed-by: manifest
+
+---
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cluster-admin-build
+  labels:
+    app.kubernetes.io/managed-by: manifest
+
+---
+
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: build-pod-only-one
+  namespace: cluster-admin-build
+  labels:
+    app.kubernetes.io/managed-by: manifest
+spec:
+  hard:
+    pods: "1"
