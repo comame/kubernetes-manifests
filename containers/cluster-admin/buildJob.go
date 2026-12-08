@@ -36,11 +36,12 @@ var excludeNamespaces = []string{
 var buildJobNamespace = "cluster-admin-build"
 
 type abstractWorkload struct {
-	Kind            string
-	Name            string
-	Namespace       string
-	Repository      string
-	Builds          string
+	Kind       string
+	Name       string
+	Namespace  string
+	Repository string
+	Builds     string
+	// ビルドジョブとワークロードを紐づける。とりあえず cluster-admin.comame.dev/builds アノテーションをそのまま使っておく
 	BuildIdentifier string
 }
 
@@ -49,6 +50,8 @@ type abstractJob struct {
 	// epoc
 	Created         int64
 	BuildIdentifier string
+	// Pending, Running, Completed, Failed
+	Status string
 }
 
 func createClientset(kubeConfig string) (*kubernetes.Clientset, error) {
