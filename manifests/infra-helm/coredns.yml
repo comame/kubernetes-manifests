@@ -22,7 +22,6 @@ spec:
   type: LoadBalancer
 
 ---
-
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -43,10 +42,16 @@ data:
         ready :8181
 
         hosts {
-            192.168.0.200 comame.xyz
-            192.168.0.200 accounts.comame.xyz
-            192.168.0.200 dash.accounts.comame.xyz
-            192.168.0.200 note.comame.xyz
+            192.168.0.200 ingress.comame.dev
+            192.168.0.190 ingress-internal.comame.dev
+            192.168.0.160 mysql.comame.dev
+            192.168.0.170 redis.comame.dev
+            192.168.0.10  s1.comame.dev
+
+            192.168.0.190 cluster-admin.comame.dev
+            192.168.0.190 dash.registry.comame.dev
+            192.168.0.190 registry.comame.dev
+
             fallthrough
         }
 
