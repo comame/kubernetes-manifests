@@ -40,3 +40,15 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+    - name: https-cluster-admin
+      hostname: cluster-admin.comame.dev
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: cluster-admin-comame-dev
+      allowedRoutes:
+        namespaces:
+          from: Same

@@ -6,7 +6,6 @@ metadata:
     app.kubernetes.io/managed-by: manifest
 
 ---
-
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -15,7 +14,72 @@ metadata:
     app.kubernetes.io/managed-by: manifest
 
 ---
+# アプリケーション本体
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
+  name: cluster-admin
+  namespace: cluster-admin
+  annotations:
+    cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
+    cluster-admin.comame.dev/builds: registry.comame.dev/cluster-admin=/containers/cluster-admin
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: cluster-admin
+  template:
+    metadata:
+      labels:
+        app: cluster-admin
+    spec:
+      containers:
+        - image: registry.comame.dev/cluster-admin:latest
+          imagePullPolicy: Always
+          name: cluster-admin
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+      imagePullSecrets:
+        - name: regcred
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
+  name: cluster-admin
+  namespace: cluster-admin
+spec:
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP
+  selector:
+    app: cluster-admin
 
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: manifest
+  name: cluster-admin
+  namespace: cluster-admin
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: web
+  to:
+    - group: ""
+      kind: Service
+      name: cluster-admin
+
+---
+# ビルドジョブの同時実行数を制限
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -25,4 +89,88 @@ metadata:
     app.kubernetes.io/managed-by: manifest
 spec:
   hard:
-    pods: "1"
+    pods: "3"
+---
+# cluster-admin の実行ユーザー
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cluster-admin-user
+  namespace: cluster-admin
+  labels:
+    app.kubernetes.io/managed-by: manfiest
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cluster-admin-user-token
+  namespace: cluster-admin
+  labels:
+    app.kubernetes.io/managed-by: manfiest
+  annotations:
+    kubernetes.io/service-account.name: cluster-admin-user
+type: kubernetes.io/service-account-token
+
+---
+# 実行ユーザーにワークロードの閲覧を許可
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-admin-user-read-workload
+  labels:
+    app.kubernetes.io/managed-by: manifest
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["list"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cluster-admin-user-read-workload
+  labels:
+    app.kubernetes.io/managed-by: manifest
+subjects:
+  - kind: ServiceAccount
+    name: cluster-admin-user
+    namespace: cluster-admin
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin-user-read-workload
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# 実行ユーザーにビルドジョブの管理を許可
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: manage-job
+  namespace: cluster-admin-build
+  labels:
+    app.kubernetes.io/managed-by: manifest
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["*"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: manage-job
+  namespace: cluster-admin-build
+  labels:
+    app.kubernetes.io/managed-by: manifest
+subjects:
+  - kind: ServiceAccount
+    name: cluster-admin-user
+    namespace: cluster-admin
+roleRef:
+  kind: Role
+  name: manage-job
+  apiGroup: rbac.authorization.k8s.io
