@@ -21,3 +21,13 @@ ul#workloads {
 .trigger-build {
     margin-top: 16px;
 }
+
+#log-dialog {
+    width: 80vw;
+    height: 80vh;
+
+    textarea {
+        height: 100%;
+        width: 100%;
+    }
+}

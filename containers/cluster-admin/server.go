@@ -86,6 +86,36 @@ func createServer() {
 		}, nil
 	}))
 
+	http.HandleFunc("POST /api/job/logs/{name}", func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		p := r.URL.Path
+
+		var req kubeConfigRequest
+		if err := json.Unmarshal(b, &req); err != nil {
+			log.Println(fmt.Errorf("(%s) リクエストのパースに失敗: %w", p, err))
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		clientset, err := createClientset(req.KubeConfig)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		name := r.PathValue("name")
+		if err := tailBuildJobLog(r.Context(), clientset, name, w); err != nil {
+			log.Println(err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+	})
+
 	http.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Add("Content-Security-Policy", "default-src 'none'; script-src 'self' ; connect-src 'self' ; style-src 'self' ")
 

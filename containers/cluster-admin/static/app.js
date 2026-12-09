@@ -15,9 +15,6 @@ const workloadsUl = /** @type {HTMLUListElement} */ (
 
 window.addEventListener("load", onLoad);
 
-triggerUpdateJobs();
-setInterval(triggerUpdateJobs, 5 * 1000);
-
 /**
  * @typedef {{
  *  Name: string,
@@ -54,7 +51,38 @@ async function triggerUpdateJobs() {
     thisJobs.sort((a, b) => a.Created - b.Created);
     for (const job of thisJobs) {
       const li = document.createElement("li");
-      li.innerHTML = `<a href="/job/logs/${job.Name}">${new Date(job.Created * 1000).toISOString()}: ${job.Name}: ${job.Status}</a>`;
+      const a = document.createElement("a");
+      a.href = `#`;
+      a.textContent = `${new Date(job.Created * 1000).toISOString()}: ${job.Name}: ${job.Status}`;
+      a.addEventListener("click", async () => {
+        const dialog = document.createElement("dialog");
+        dialog.id = "log-dialog";
+        const textarea = document.createElement("textarea");
+        textarea.readOnly = true;
+        dialog.appendChild(textarea);
+        dialog.closedBy = "any";
+        workloadsUl.appendChild(dialog);
+
+        const fetchLog = async () => {
+          const log = await fetch(`/api/job/logs/${job.Name}`, {
+            method: "POST",
+            body: JSON.stringify({
+              KubeConfig: config,
+            }),
+          }).then((res) => res.text());
+
+          textarea.value = log;
+        };
+        const intervalID = setInterval(() => {
+          fetchLog();
+        }, 1000);
+        dialog.addEventListener("close", () => {
+          clearInterval(intervalID);
+        });
+
+        dialog.showModal();
+      });
+      li.appendChild(a);
       el.appendChild(li);
     }
   }
@@ -94,6 +122,9 @@ async function onLoad() {
     const li = renderWorkload(item);
     workloadsUl.appendChild(li);
   }
+
+  triggerUpdateJobs();
+  setInterval(triggerUpdateJobs, 5 * 1000);
 }
 
 /**

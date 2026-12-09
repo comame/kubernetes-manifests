@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log"
 	"slices"
 	"strings"
@@ -259,6 +261,24 @@ func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsaf
 	return nil
 }
 
+func tailBuildJobLog(ctx context.Context, clientset *kubernetes.Clientset, name string, w io.Writer) error {
+	pod, err := getJobPods(ctx, clientset, name)
+	if err != nil {
+		return err
+	}
+
+	req := clientset.CoreV1().Pods(buildJobNamespace).GetLogs(pod.Name, &corev1.PodLogOptions{})
+	logStream, err := req.Stream(ctx)
+	if err != nil {
+		return err
+	}
+	defer logStream.Close()
+
+	io.Copy(w, logStream)
+
+	return nil
+}
+
 func listNamespaces(ctx context.Context, clientset *kubernetes.Clientset) ([]string, error) {
 	list, err := clientset.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
 	if err != nil {
@@ -316,6 +336,23 @@ func listJobs(ctx context.Context, clientset *kubernetes.Clientset) ([]batchv1.J
 	}
 
 	return list.Items, nil
+}
+
+func getJobPods(ctx context.Context, clientset *kubernetes.Clientset, name string) (*corev1.Pod, error) {
+	pods, err := clientset.CoreV1().Pods(buildJobNamespace).List(ctx, metav1.ListOptions{
+		LabelSelector: fmt.Sprintf("job-name=%s", name),
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(pods.Items) == 0 {
+		return nil, errors.New("no pods")
+	}
+	if len(pods.Items) > 1 {
+		return nil, errors.New("too many pods")
+	}
+
+	return &pods.Items[0], nil
 }
 
 func createBuildJob(ctx context.Context, clientset *kubernetes.Clientset, p buildParam) error {
