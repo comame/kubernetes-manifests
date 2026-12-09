@@ -13,19 +13,3 @@ spec:
   to:
     - group: ""
       kind: Service
-      name: comame-xyz
-    - group: ""
-      kind: Service
-      name: discordbot-haifuri
-    - group: ""
-      kind: Service
-      name: discord-dicebot
-    - group: ""
-      kind: Service
-      name: crazybuz
-    - group: ""
-      kind: Service
-      name: clock-ese
-    - group: ""
-      kind: Service
-      name: echo
