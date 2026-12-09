@@ -21,6 +21,10 @@ type workloadsResponse struct {
 	Items []abstractWorkload
 }
 
+type listJobsResponse struct {
+	Items []abstractJob
+}
+
 type kubeConfigRequest struct {
 	KubeConfig string
 }
@@ -66,20 +70,20 @@ func createServer() {
 		return &workloadsResponse{Items: workloads}, nil
 	}))
 
-	http.HandleFunc("POST /api/list-jobs", createAPIHandleFunc(func(ctx context.Context, req kubeConfigRequest) (*emptyResponse, error) {
+	http.HandleFunc("POST /api/list-jobs", createAPIHandleFunc(func(ctx context.Context, req kubeConfigRequest) (*listJobsResponse, error) {
 		clientset, err := createClientset(req.KubeConfig)
 		if err != nil {
 			return nil, err
 		}
 
-		jobs, err := listJobs(ctx, clientset)
+		jobs, err := listAbstractJobs(ctx, clientset)
 		if err != nil {
 			return nil, err
 		}
 
-		log.Println(jobs)
-
-		return nil, nil
+		return &listJobsResponse{
+			Items: jobs,
+		}, nil
 	}))
 
 	http.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {

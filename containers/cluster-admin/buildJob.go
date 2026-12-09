@@ -16,10 +16,15 @@ import (
 )
 
 type buildParam struct {
-	Repo            string
-	Tags            []string
+	// GitHub レポジトリ
+	Repo string
+	// 成果物のレポジトリ+イメージタグ
+	Tags []string
+	// Dockerfile のある場所
 	ContextDir      string
 	BuildIdentifier string
+	// ビルドキャッシュを保持しておく用のイメージのタグ
+	CacheTag string
 }
 
 var excludeNamespaces = []string{
@@ -33,7 +38,9 @@ var excludeNamespaces = []string{
 	buildJobNamespace,
 }
 
-var buildJobNamespace = "cluster-admin-build"
+var (
+	buildJobNamespace = "cluster-admin-build"
+)
 
 type abstractWorkload struct {
 	Kind       string
@@ -50,17 +57,36 @@ type abstractJob struct {
 	// epoc
 	Created         int64
 	BuildIdentifier string
-	// Pending, Running, Completed, Failed
+	// Running, Completed, Failed
 	Status string
 }
 
 func createClientset(kubeConfig string) (*kubernetes.Clientset, error) {
-	config, err := clientcmd.RESTConfigFromKubeConfig([]byte(kubeConfig))
+	clientConfig, err := clientcmd.NewClientConfigFromBytes([]byte(kubeConfig))
 	if err != nil {
 		return nil, err
 	}
 
-	clientset, err := kubernetes.NewForConfig(config)
+	rawConfig, err := clientConfig.RawConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	var user string
+	if ctx, exists := rawConfig.Contexts[rawConfig.CurrentContext]; exists {
+		user = ctx.AuthInfo
+	}
+
+	if user != "cluster-admin-user" {
+		return nil, errors.New("想定外のユーザー")
+	}
+
+	restConfig, err := clientConfig.ClientConfig()
+	if err != nil {
+		return nil, err
+	}
+
+	clientset, err := kubernetes.NewForConfig(restConfig)
 	if err != nil {
 		return nil, err
 	}
@@ -70,7 +96,77 @@ func createClientset(kubeConfig string) (*kubernetes.Clientset, error) {
 
 // ビルドジョブの一覧を取る
 func listAbstractJobs(ctx context.Context, clientset *kubernetes.Clientset) ([]abstractJob, error) {
-	panic("TODO: implement")
+	jobs, err := listJobs(ctx, clientset)
+	if err != nil {
+		return nil, err
+	}
+
+	var s []abstractJob
+	for _, job := range jobs {
+		var status string
+
+		active := job.Status.Active
+		succeeded := job.Status.Succeeded
+		failed := job.Status.Failed
+		terminating := int32(0)
+		if job.Status.Terminating != nil {
+			terminating = *job.Status.Terminating
+		}
+
+		if active == 0 && succeeded == 0 && failed == 0 && terminating == 0 {
+			status = "Runnging"
+		} else {
+			if active > 0 || terminating > 0 {
+				status = "Running"
+			} else if failed > 0 {
+				status = "Failed"
+			} else {
+				status = "Completed"
+			}
+		}
+
+		s = append(s, abstractJob{
+			Name:            job.Name,
+			Created:         job.CreationTimestamp.Unix(),
+			BuildIdentifier: job.Annotations["build.cluster-admin.comame.dev/build-identifier"],
+			Status:          status,
+		})
+	}
+
+	return s, nil
+}
+
+// ワークロードを name, kind, namespace から取って残りのフィールドを埋める
+func getWorkload(ctx context.Context, clientset *kubernetes.Clientset, w abstractWorkload) (*abstractWorkload, error) {
+	var objectMeta *metav1.ObjectMeta
+
+	switch w.Kind {
+	case "Deployment":
+		deployment, err := getDeployment(ctx, clientset, w.Namespace, w.Name)
+		if err != nil {
+			return nil, err
+		}
+		objectMeta = &deployment.ObjectMeta
+	case "StatefulSet":
+		set, err := getStatefulSet(ctx, clientset, w.Namespace, w.Name)
+		if err != nil {
+			return nil, err
+		}
+		objectMeta = &set.ObjectMeta
+	}
+
+	if objectMeta == nil {
+		return nil, errors.New("unknown workload kind")
+	}
+
+	return &abstractWorkload{
+		Namespace:       objectMeta.Namespace,
+		Name:            objectMeta.Name,
+		Kind:            w.Kind,
+		Repository:      objectMeta.Annotations["cluster-admin.comame.dev/repository"],
+		Builds:          objectMeta.Annotations["cluster-admin.comame.dev/builds"],
+		BuildIdentifier: objectMeta.Annotations["cluster-admin.comame.dev/builds"],
+	}, nil
 }
 
 // ワークロードの一覧を取る
@@ -123,23 +219,9 @@ func listWorkloads(ctx context.Context, clientset *kubernetes.Clientset) ([]abst
 
 // 指定したワークロードのビルドをリクエストする
 func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsafeWorkload abstractWorkload) error {
-	// TODO: 遅いのでちゃんと取得する
-	workloads, err := listWorkloads(ctx, clientset)
+	target, err := getWorkload(ctx, clientset, unsafeWorkload)
 	if err != nil {
 		return err
-	}
-
-	// 引数として渡された abstractWorkload のビルド用指示は信頼せず、マニフェストから引き直す
-	var target *abstractWorkload
-	for _, w := range workloads {
-		if w.Kind == unsafeWorkload.Kind &&
-			w.Name == unsafeWorkload.Name &&
-			w.Namespace == unsafeWorkload.Namespace {
-			target = &w
-		}
-	}
-	if target == nil {
-		return errors.New("workload not found")
 	}
 
 	var params []buildParam
@@ -164,6 +246,7 @@ func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsaf
 			Tags:            []string{repo + ":test"}, // TODO: 時刻ベースとlatestがいいかな
 			ContextDir:      context,
 			BuildIdentifier: target.Builds,
+			CacheTag:        "registry.comame.dev/build-cache:" + hashString(repo),
 		})
 	}
 
@@ -309,6 +392,9 @@ rm -rf /workspace/.git`
 						}, {
 							Name:  "CONTEXT_DIR",
 							Value: p.ContextDir,
+						}, {
+							Name:  "CACHE_TAG",
+							Value: p.CacheTag,
 						}},
 						Command: []string{"buildctl-daemonless.sh"},
 						Args: []string{
@@ -321,6 +407,10 @@ rm -rf /workspace/.git`
 							"dockerfile=/workspace$(CONTEXT_DIR)",
 							"--output",
 							"type=image,name=$(IMAGE_TAGS),push=true",
+							"--export-cache",
+							"type=registry,ref=$(CACHE_TAG),mode=max",
+							"--import-cache",
+							"type=registry,ref=$(CACHE_TAG)",
 						},
 						SecurityContext: &corev1.SecurityContext{
 							RunAsUser:      new(int64(1000)),
@@ -360,6 +450,10 @@ rm -rf /workspace/.git`
 						Name:     "buildkit-config",
 						EmptyDir: nil,
 					}},
+					DNSPolicy: corev1.DNSNone,
+					DNSConfig: &corev1.PodDNSConfig{
+						Nameservers: []string{"192.168.0.153"},
+					},
 				},
 			},
 		},

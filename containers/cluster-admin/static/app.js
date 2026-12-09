@@ -3,7 +3,7 @@
 const kubeConfigInput = /** @type {HTMLInputElement} */ (
   document.getElementById("kube-config-input")
 );
-kubeConfigInput.addEventListener("input", onLoadKubernetesConfig);
+kubeConfigInput.addEventListener("change", onLoadKubernetesConfig);
 
 const listJobsButton = /** @type {HTMLButtonElement} */ (
   document.getElementById("list-jobs")
@@ -14,6 +14,51 @@ const workloadsUl = /** @type {HTMLUListElement} */ (
 );
 
 window.addEventListener("load", onLoad);
+
+triggerUpdateJobs();
+setInterval(triggerUpdateJobs, 5 * 1000);
+
+/**
+ * @typedef {{
+ *  Name: string,
+ *  Created: number,
+ *  BuildIdentifier: string,
+ *  Status: 'Running'|'Completed'|'Failed'
+ * }} job abstractJob at buildJob.go
+ */
+
+async function triggerUpdateJobs() {
+  const config = getKubernetesConfig();
+  if (!config) {
+    return;
+  }
+
+  /** @type {{Items: job[]}} */
+  const jobs = await fetch("/api/list-jobs", {
+    method: "POST",
+    body: JSON.stringify({
+      KubeConfig: config,
+    }),
+  }).then((res) => res.json());
+
+  /** @type {HTMLElement[]} */
+  const jobStatusElements = Array.from(
+    document.querySelectorAll("ul.build-status"),
+  );
+  for (const el of jobStatusElements) {
+    el.innerHTML = "";
+    const buildIdentifier = el.dataset["buildIdentifier"];
+    const thisJobs = jobs.Items.filter(
+      (j) => j.BuildIdentifier === buildIdentifier,
+    );
+    thisJobs.sort((a, b) => a.Created - b.Created);
+    for (const job of thisJobs) {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="/job/logs/${job.Name}">${new Date(job.Created * 1000).toISOString()}: ${job.Name}: ${job.Status}</a>`;
+      el.appendChild(li);
+    }
+  }
+}
 
 /**
  * @typedef {{
@@ -57,6 +102,7 @@ async function onLoad() {
  */
 function renderWorkload(workload) {
   const li = document.createElement("li");
+  li.className = "workload";
 
   const buildTriggerButton = document.createElement("button");
   buildTriggerButton.className = "trigger-build";
@@ -75,7 +121,11 @@ function renderWorkload(workload) {
   if (canTriggerBuild) {
     li.appendChild(buildTriggerButton);
   }
-  // TODO: ビルド状態をアタッチする
+
+  const buildStatus = document.createElement("ul");
+  buildStatus.className = "build-status";
+  buildStatus.dataset["buildIdentifier"] = workload.BuildIdentifier;
+  li.appendChild(buildStatus);
 
   return li;
 }
@@ -115,16 +165,12 @@ async function onClickTriggerBuild(e) {
 }
 
 /**
- * @param {InputEvent} e
+ * @param {Event} e
  */
 async function onLoadKubernetesConfig(e) {
   const files = /** @type {HTMLInputElement} */ (e.currentTarget).files;
 
   if (files === null || files.length < 1) {
-    return;
-  }
-
-  if (files[0].name != "config") {
     return;
   }
 

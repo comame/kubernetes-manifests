@@ -11,7 +11,7 @@ ul#workloads {
     width: fit-content;
 }
 
-#workloads li {
+#workloads li.workload {
     padding: 8px;
     list-style: none;
     margin-bottom: 16px;
