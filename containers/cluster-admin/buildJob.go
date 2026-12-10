@@ -8,6 +8,7 @@ import (
 	"log"
 	"slices"
 	"strings"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
@@ -226,6 +227,8 @@ func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsaf
 		return err
 	}
 
+	timeTag := time.Now().Local().Format("200260102-150405")
+
 	var params []buildParam
 	for _, build := range strings.Split(target.Builds, ",") {
 		tag := strings.Split(build, "=")
@@ -245,7 +248,7 @@ func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsaf
 
 		params = append(params, buildParam{
 			Repo:            target.Repository,
-			Tags:            []string{repo + ":test"}, // TODO: 時刻ベースとlatestがいいかな
+			Tags:            []string{repo + ":latest", repo + ":" + timeTag},
 			ContextDir:      context,
 			BuildIdentifier: target.Builds,
 			CacheTag:        "registry.comame.dev/build-cache:" + hashString(repo),

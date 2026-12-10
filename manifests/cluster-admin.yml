@@ -26,7 +26,7 @@ metadata:
     cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
     cluster-admin.comame.dev/builds: registry.comame.dev/cluster-admin=/containers/cluster-admin
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: cluster-admin
