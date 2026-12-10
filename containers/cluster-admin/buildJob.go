@@ -227,7 +227,7 @@ func requestBuildJob(ctx context.Context, clientset *kubernetes.Clientset, unsaf
 		return err
 	}
 
-	timeTag := time.Now().Local().Format("200260102-150405")
+	timeTag := time.Now().Local().Format("20060102-150405")
 
 	var params []buildParam
 	for _, build := range strings.Split(target.Builds, ",") {
@@ -446,7 +446,7 @@ rm -rf /workspace/.git`
 							"--local",
 							"dockerfile=/workspace$(CONTEXT_DIR)",
 							"--output",
-							"type=image,name=$(IMAGE_TAGS),push=true",
+							"type=image,\"name=$(IMAGE_TAGS)\",push=true",
 							"--export-cache",
 							"type=registry,ref=$(CACHE_TAG),mode=max",
 							"--import-cache",
