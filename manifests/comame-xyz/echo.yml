@@ -7,7 +7,7 @@ metadata:
   namespace: comame-xyz
   annotations:
     cluster-admin.comame.dev/repository: https://github.com/comame/kubernetes-manifests
-    cluster-admin.comame.dev/builds: registry.comame.dev/echo=/containers/echo/echo
+    cluster-admin.comame.dev/builds: registry.comame.dev/echo=/containers/echo
 spec:
   replicas: 1
   selector:
@@ -19,12 +19,12 @@ spec:
         app: echo
     spec:
       containers:
-      - image: registry.comame.dev/echo:latest
-        imagePullPolicy: Always
-        name: echo
-        ports:
-        - containerPort: 8080
-          protocol: TCP
+        - image: registry.comame.dev/echo:latest
+          imagePullPolicy: Always
+          name: echo
+          ports:
+            - containerPort: 8080
+              protocol: TCP
       imagePullSecrets:
         - name: regcred
 
