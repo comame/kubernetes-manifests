@@ -1,6 +1,12 @@
-FROM ubuntu:latest
+FROM golang:latest AS builder
 
-WORKDIR /root
-COPY ./echo ./
+COPY . /workspace
+WORKDIR /workspace
 
-ENTRYPOINT [ "/root/echo" ]
+RUN go build -o out .
+
+FROM gcr.io/distroless/base-debian13:nonroot
+
+COPY --from=builder --chown=nonroot:nonroot /workspace/out /home/nonroot/out
+
+CMD ["/home/nonroot/out"]

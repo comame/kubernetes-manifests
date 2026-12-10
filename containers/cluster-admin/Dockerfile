@@ -5,7 +5,7 @@ WORKDIR /workspace
 
 RUN go build -o out .
 
-FROM gcr.io/distroless/cc-debian13:nonroot
+FROM gcr.io/distroless/base-debian13:nonroot
 
 COPY --from=builder --chown=nonroot:nonroot /workspace/out /home/nonroot/out
 
