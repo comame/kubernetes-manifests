@@ -33,7 +33,7 @@ resource "helm_release" "static_site" {
 
   values = [
     yamlencode({
-      nginxImage           = "nginx:1.31.10"
+      nginxImage           = "nginx:1.31.11"
       appName              = each.key
       namespace            = each.value.namespace
       staticImageReference = "${each.value.image}:latest"
