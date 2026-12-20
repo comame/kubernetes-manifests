@@ -1,4 +1,5 @@
 const https = require("https");
+const dns = require('dns/promises')
 
 const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 const zoneId = process.env.CLOUDFLARE_ZONE_ID;
@@ -26,6 +27,11 @@ async function main() {
   }
 
   const currentAddr = targetRecord.content;
+  const currentAddrFromDNS = dns.resolve4('comame.xyz')[0]
+
+  if (currentAddr != currentAddrFromDNS) {
+	log(`wrong record ${JSON.stringify(currentAddr)} vs ${JSON.stringify(currentAddrFromDNS)}`)
+  }
 
   if (currentAddr === nextAddr) return;
 
